@@ -16,6 +16,12 @@ export const extractHorizontalPathMatch = (
   return path.match(/,([^C]+)C/);
 };
 
+export const getDimensions = (res: VisQueryResponse): any[] =>
+  res?.fields?.dimension_like ?? res?.fields?.dimensions ?? [];
+
+export const getMeasures = (res: VisQueryResponse): any[] =>
+  res?.fields?.measure_like ?? res?.fields?.measures ?? [];
+
 export const handleErrors = (
   vis: VisualizationDefinition,
   res: VisQueryResponse,
@@ -53,9 +59,8 @@ export const handleErrors = (
   };
 
   const pivots = res?.fields?.pivots || [];
-  const dimensions =
-    res?.fields?.dimensions || res?.fields?.dimension_like || [];
-  const measures = res?.fields?.measures || res?.fields?.measure_like || [];
+  const dimensions = getDimensions(res);
+  const measures = getMeasures(res);
 
   return (
     check(

@@ -170,5 +170,194 @@ describe('Sankey Visualization', () => {
 
       expect(doneRendering).toHaveBeenCalledTimes(1);
     });
+
+    it('should render when measures is empty and a table calculation is in measure_like', () => {
+      vis.create(element, {});
+      const addError = jest.fn();
+      const clearErrors = jest.fn();
+      const prevAddError = vis.addError;
+      const prevClearErrors = vis.clearErrors;
+      vis.addError = addError;
+      vis.clearErrors = clearErrors;
+
+      try {
+        const doneRendering = jest.fn();
+        const tableCalcQueryResponse: any = {
+          data: [],
+          pivots: [],
+          fields: {
+            pivots: [],
+            dimensions: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim2', label: 'Dim 2'},
+            ],
+            dimension_like: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim2', label: 'Dim 2'},
+            ],
+            measures: [],
+            measure_like: [{name: 'tc1', label: 'Table Calc', value_format: '#,##0'}],
+          },
+        };
+        const tableCalcData = [
+          {
+            dim1: {value: 'Stage A'},
+            dim2: {value: 'Stage B'},
+            tc1: {value: 42},
+          },
+        ];
+
+        vis.updateAsync!(
+          tableCalcData,
+          element,
+          {},
+          tableCalcQueryResponse,
+          undefined,
+          doneRendering
+        );
+
+        expect(addError).not.toHaveBeenCalled();
+        expect(doneRendering).toHaveBeenCalledTimes(1);
+        expect(element.querySelectorAll('path.link').length).toBeGreaterThan(0);
+      } finally {
+        vis.addError = prevAddError;
+        vis.clearErrors = prevClearErrors;
+      }
+    });
+
+    it('should render when a dimension-like table calculation supplies the second dimension', () => {
+      vis.create(element, {});
+      const addError = jest.fn();
+      const prevAddError = vis.addError;
+      vis.addError = addError;
+
+      try {
+        const doneRendering = jest.fn();
+        const dimCalcQueryResponse: any = {
+          data: [],
+          pivots: [],
+          fields: {
+            pivots: [],
+            dimensions: [{name: 'dim1', label: 'Dim 1'}],
+            dimension_like: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim_tc', label: 'Dim Table Calc'},
+            ],
+            measures: [{name: 'm1', label: 'Measure 1', value_format: '#,##0'}],
+            measure_like: [{name: 'm1', label: 'Measure 1', value_format: '#,##0'}],
+          },
+        };
+        const dimCalcData = [
+          {
+            dim1: {value: 'Stage A'},
+            dim_tc: {value: 'Stage B'},
+            m1: {value: 75},
+          },
+        ];
+
+        vis.updateAsync!(
+          dimCalcData,
+          element,
+          {},
+          dimCalcQueryResponse,
+          undefined,
+          doneRendering
+        );
+
+        expect(addError).not.toHaveBeenCalled();
+        expect(doneRendering).toHaveBeenCalledTimes(1);
+        expect(element.querySelectorAll('path.link').length).toBeGreaterThan(0);
+      } finally {
+        vis.addError = prevAddError;
+      }
+    });
+
+    it('should report Too Many Measures when measure_like has a measure plus a numeric table calculation', () => {
+      vis.create(element, {});
+      const addError = jest.fn();
+      const prevAddError = vis.addError;
+      vis.addError = addError;
+
+      try {
+        const doneRendering = jest.fn();
+        const tooManyMeasuresResponse: any = {
+          data: [],
+          pivots: [],
+          fields: {
+            pivots: [],
+            dimensions: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim2', label: 'Dim 2'},
+            ],
+            dimension_like: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim2', label: 'Dim 2'},
+            ],
+            measures: [{name: 'm1', label: 'Measure 1'}],
+            measure_like: [
+              {name: 'm1', label: 'Measure 1'},
+              {name: 'tc1', label: 'Table Calc'},
+            ],
+          },
+        };
+
+        vis.updateAsync!(
+          validData,
+          element,
+          {},
+          tooManyMeasuresResponse,
+          undefined,
+          doneRendering
+        );
+
+        expect(addError).toHaveBeenCalledWith({
+          title: 'Too Many Measures',
+          message: 'This visualization requires exactly 1 measure.',
+          group: 'mes-req',
+        });
+        expect(doneRendering).toHaveBeenCalledTimes(1);
+        expect(element.querySelectorAll('path.link').length).toBe(0);
+      } finally {
+        vis.addError = prevAddError;
+      }
+    });
+
+    it('should render consistently when only dimensions and measures are provided without *_like fields', () => {
+      vis.create(element, {});
+      const addError = jest.fn();
+      const prevAddError = vis.addError;
+      vis.addError = addError;
+
+      try {
+        const doneRendering = jest.fn();
+        const fallbackQueryResponse: any = {
+          data: [],
+          pivots: [],
+          fields: {
+            pivots: [],
+            dimensions: [
+              {name: 'dim1', label: 'Dim 1'},
+              {name: 'dim2', label: 'Dim 2'},
+            ],
+            measures: [{name: 'm1', label: 'Measure 1', value_format: '#,##0'}],
+          },
+        };
+
+        vis.updateAsync!(
+          validData,
+          element,
+          {},
+          fallbackQueryResponse,
+          undefined,
+          doneRendering
+        );
+
+        expect(addError).not.toHaveBeenCalled();
+        expect(doneRendering).toHaveBeenCalledTimes(1);
+        expect(element.querySelectorAll('path.link').length).toBeGreaterThan(0);
+      } finally {
+        vis.addError = prevAddError;
+      }
+    });
   });
 });
