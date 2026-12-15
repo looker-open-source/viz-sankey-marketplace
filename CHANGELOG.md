@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.8](https://github.com/looker-open-source/viz-sankey-marketplace/compare/v1.0.7...v1.0.8) (2026-12-15)
+
+
+### Bug Fixes
+
+* validate measure_like and dimension_like fields before fallback ([#141](https://github.com/looker-open-source/viz-sankey-marketplace/issues/141)) ([b33656f](https://github.com/looker-open-source/viz-sankey-marketplace/commit/b33656fef6b703ddda1e4146222199e3ee9a26f6))
+
 ## [1.0.7](https://github.com/looker-open-source/viz-sankey-marketplace/compare/v1.0.2...v1.0.7) (2026-11-10)
 
 
