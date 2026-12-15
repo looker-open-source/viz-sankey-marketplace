@@ -4,7 +4,12 @@
 // modified by the "General Software Terms" of the Google Cloud Service Specific Terms, available at: https://cloud.google.com/terms/service-terms.
 
 import {sankey, sankeyLinkHorizontal, sankeyLeft} from 'd3-sankey';
-import {extractHorizontalPathMatch, handleErrors} from './utils';
+import {
+  extractHorizontalPathMatch,
+  getDimensions,
+  getMeasures,
+  handleErrors,
+} from './utils';
 import {format as SSF} from 'ssf';
 import * as d3 from 'd3';
 
@@ -108,8 +113,8 @@ const vis: Sankey = {
         .attr('height', '100%')
         .append('g');
 
-      const dimensions = queryResponse.fields.dimension_like || [];
-      const measure = queryResponse.fields.measure_like?.[0];
+      const dimensions = getDimensions(queryResponse);
+      const measure = getMeasures(queryResponse)[0];
       if (!measure) {
         return;
       }

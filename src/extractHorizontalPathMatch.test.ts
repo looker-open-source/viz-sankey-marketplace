@@ -4,7 +4,7 @@
 // modified by the "General Software Terms" of the Google Cloud Service Specific Terms, available at: https://cloud.google.com/terms/service-terms.
 
 import {describe, expect, it, jest} from '@jest/globals';
-import {extractHorizontalPathMatch} from './utils';
+import {extractHorizontalPathMatch, handleErrors} from './utils';
 
 describe('extractHorizontalPathMatch', () => {
   it('should return null when the path is null or undefined', () => {
@@ -53,7 +53,6 @@ describe('handleErrors', () => {
       max_measures: 1,
     };
 
-    const {handleErrors} = require('./utils');
     const result = handleErrors(mockVis, mockResponse, options);
     expect(result).toBe(false);
     expect(mockVis.addError).toHaveBeenCalledWith({
@@ -84,9 +83,123 @@ describe('handleErrors', () => {
       max_measures: 1,
     };
 
-    const {handleErrors} = require('./utils');
     const result = handleErrors(mockVis, mockResponse, options);
     expect(result).toBe(true);
     expect(mockVis.clearErrors).toHaveBeenCalled();
+  });
+
+  it('should accept measure_like table calculations when measures is an empty array', () => {
+    const mockVis: any = {
+      addError: jest.fn(),
+      clearErrors: jest.fn(),
+    };
+    const mockResponse: any = {
+      fields: {
+        pivots: [],
+        dimensions: [{name: 'dim1'}, {name: 'dim2'}],
+        dimension_like: [{name: 'dim1'}, {name: 'dim2'}],
+        measures: [],
+        measure_like: [{name: 'calc_1', is_table_calculation: true}],
+      },
+    };
+    const options: any = {
+      min_pivots: 0,
+      max_pivots: 0,
+      min_dimensions: 2,
+      max_dimensions: undefined,
+      min_measures: 1,
+      max_measures: 1,
+    };
+
+    const result = handleErrors(mockVis, mockResponse, options);
+    expect(result).toBe(true);
+    expect(mockVis.addError).not.toHaveBeenCalled();
+    expect(mockVis.clearErrors).toHaveBeenCalledWith('mes-req');
+  });
+
+  it('should enforce max_measures against measure_like when a measure and table calculation are both present', () => {
+    const mockVis: any = {
+      addError: jest.fn(),
+      clearErrors: jest.fn(),
+    };
+    const mockResponse: any = {
+      fields: {
+        pivots: [],
+        dimensions: [{name: 'dim1'}, {name: 'dim2'}],
+        dimension_like: [{name: 'dim1'}, {name: 'dim2'}],
+        measures: [{name: 'm1'}],
+        measure_like: [{name: 'm1'}, {name: 'calc_1'}],
+      },
+    };
+    const options: any = {
+      min_pivots: 0,
+      max_pivots: 0,
+      min_dimensions: 2,
+      max_dimensions: undefined,
+      min_measures: 1,
+      max_measures: 1,
+    };
+
+    const result = handleErrors(mockVis, mockResponse, options);
+    expect(result).toBe(false);
+    expect(mockVis.addError).toHaveBeenCalledWith({
+      title: 'Too Many Measures',
+      message: 'This visualization requires exactly 1 measure.',
+      group: 'mes-req',
+    });
+  });
+
+  it('should accept dimension_like table calculations when dimensions has fewer than min_dimensions', () => {
+    const mockVis: any = {
+      addError: jest.fn(),
+      clearErrors: jest.fn(),
+    };
+    const mockResponse: any = {
+      fields: {
+        pivots: [],
+        dimensions: [{name: 'dim1'}],
+        dimension_like: [{name: 'dim1'}, {name: 'dim_calc'}],
+        measures: [{name: 'm1'}],
+        measure_like: [{name: 'm1'}],
+      },
+    };
+    const options: any = {
+      min_pivots: 0,
+      max_pivots: 0,
+      min_dimensions: 2,
+      max_dimensions: undefined,
+      min_measures: 1,
+      max_measures: 1,
+    };
+
+    const result = handleErrors(mockVis, mockResponse, options);
+    expect(result).toBe(true);
+    expect(mockVis.addError).not.toHaveBeenCalled();
+  });
+
+  it('should fall back to measures when measure_like is omitted', () => {
+    const mockVis: any = {
+      addError: jest.fn(),
+      clearErrors: jest.fn(),
+    };
+    const mockResponse: any = {
+      fields: {
+        pivots: [],
+        dimensions: [{name: 'dim1'}, {name: 'dim2'}],
+        measures: [{name: 'm1'}],
+      },
+    };
+    const options: any = {
+      min_pivots: 0,
+      max_pivots: 0,
+      min_dimensions: 2,
+      max_dimensions: undefined,
+      min_measures: 1,
+      max_measures: 1,
+    };
+
+    const result = handleErrors(mockVis, mockResponse, options);
+    expect(result).toBe(true);
+    expect(mockVis.addError).not.toHaveBeenCalled();
   });
 });
