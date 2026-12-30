@@ -9,8 +9,7 @@
   "scripts": {
     "build": "webpack --config webpack.config.js",
     "watch": "webpack --config webpack.config.js --watch --progress",
-    "lint": "tslint --project tsconfig.json --format stylish 'src/**/*.ts'",
-    "lint-fix": "tslint --fix --project tsconfig.json  --format stylish 'src/**/*.ts'",
+    "lint": "tsc --noEmit",
     "start": "webpack serve --config webpack.config.js",
     "test": "jest"
   },
@@ -27,8 +26,6 @@
     "ts-jest": "^29.2.5",
     "ts-loader": "9.5.1",
     "ts-node": "^10.9.2",
-    "tslint": "5.8.0",
-    "tslint-config-standard": "7.0.0",
     "webpack": "^5.104.1",
     "webpack-cli": "^5.1.4",
     "webpack-dev-server": "5.2.6"
